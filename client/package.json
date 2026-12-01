@@ -20,7 +20,7 @@
     "react-dom": "^19.2.7",
     "react-jwt": "^2.0.0",
     "react-redux": "^9.2.0",
-    "react-router": "^8.3.0",
+    "react-router": "^8.5.1",
     "redux": "^5.0.1",
     "redux-thunk": "^3.1.0",
     "typescript": "^5.9.3"
