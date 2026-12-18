@@ -37,6 +37,19 @@ const resolveUploadPath = (filePath) => {
   return resolvedPath;
 };
 
+// Skip leading XML declaration, comments and doctype with indexOf, not a backtracking regex
+const isSvg = (text) => {
+  let rest = text.replace(/^\uFEFF/, '').trimStart();
+  const prefixes = [['<?xml', '>'], ['<!--', '-->'], ['<!doctype', '>']];
+  for (;;) {
+    const match = prefixes.find(([open]) => rest.slice(0, open.length).toLowerCase() === open);
+    if (!match) return /^<svg[\s>]/i.test(rest);
+    const end = rest.indexOf(match[1], match[0].length);
+    if (end === -1) return false;
+    rest = rest.slice(end + match[1].length).trimStart();
+  }
+};
+
 const hasValidSignature = (filePath) => {
   const buffer = Buffer.alloc(1024);
   const fd = fs.openSync(filePath, 'r');
@@ -50,7 +63,7 @@ const hasValidSignature = (filePath) => {
     (bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP') ||
     bytes.subarray(0, 4).equals(Buffer.from('00000100', 'hex')) ||
     // SVG is text; uploads are served with a sandbox CSP and rendered via <img>, so scripts never run
-    /^(\uFEFF)?\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*<svg[\s>]/i.test(bytes.toString('utf8'))
+    isSvg(bytes.toString('utf8'))
   );
 };
 

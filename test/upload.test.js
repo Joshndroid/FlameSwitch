@@ -17,4 +17,6 @@ test('accepts SVG uploads', () => {
   assert.ok(check(Buffer.from('89504e470d0a1a0a', 'hex')));
   assert.ok(!check('<html><svg></svg></html>'));
   assert.ok(!check('hello'));
+  assert.ok(check('<!DOCTYPE svg>\n<!-- c -->\n<svg>'));
+  assert.ok(!check('<!--' + '-'.repeat(1000)));
 });
