@@ -14,6 +14,7 @@ const mimeExtensions = {
   'image/x-icon': '.ico',
   'image/vnd.microsoft.icon': '.ico',
   'image/webp': '.webp',
+  'image/svg+xml': '.svg',
 };
 
 const storage = multer.diskStorage({
@@ -37,7 +38,7 @@ const resolveUploadPath = (filePath) => {
 };
 
 const hasValidSignature = (filePath) => {
-  const buffer = Buffer.alloc(12);
+  const buffer = Buffer.alloc(1024);
   const fd = fs.openSync(filePath, 'r');
   const bytesRead = fs.readSync(fd, buffer, 0, buffer.length, 0);
   fs.closeSync(fd);
@@ -47,11 +48,13 @@ const hasValidSignature = (filePath) => {
     bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ||
     bytes.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex')) ||
     (bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP') ||
-    bytes.subarray(0, 4).equals(Buffer.from('00000100', 'hex'))
+    bytes.subarray(0, 4).equals(Buffer.from('00000100', 'hex')) ||
+    // SVG is text; uploads are served with a sandbox CSP and rendered via <img>, so scripts never run
+    /^(\uFEFF)?\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*<svg[\s>]/i.test(bytes.toString('utf8'))
   );
 };
 
-module.exports = (req, res, next) => {
+const middleware = (req, res, next) => {
   uploader(req, res, (error) => {
     if (error) return next(new ErrorResponse(error.message, 400));
     if (!req.file) return next();
@@ -79,3 +82,6 @@ module.exports = (req, res, next) => {
     next();
   });
 };
+
+module.exports = middleware;
+module.exports.hasValidSignature = hasValidSignature;
